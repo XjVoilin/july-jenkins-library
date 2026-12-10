@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}.git
-      GITEE_REPOSITORY_URL: https://gitee.com/xiao_someone/july-jenkins-library.git
+      GITEE_REPOSITORY_URL: https://gitee.com/july_game/july-jenkins-library.git
       GIT_TERMINAL_PROMPT: '0'
 
     steps:
@@ -34,7 +34,7 @@ jobs:
       - name: Push branches and tags to Gitee
         shell: bash
         env:
-          GITEE_USERNAME: xiao_someone
+          GITEE_USERNAME: july_game
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
         run: |
           : "${GITEE_TOKEN:?Set the GITEE_TOKEN repository secret}"

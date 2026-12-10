@@ -8,7 +8,7 @@
 - 全局可信共享库 Name：`july-jenkins-library`。
 - 默认版本：`main`，或本机已经验收的固定提交/tag。
 - Retrieval Method：Modern SCM；SCM：Git。
-- 国内打包机 Repository：`https://gitee.com/xiao_someone/july-jenkins-library.git`，首次镜像同步成功后再切换。
+- 国内打包机 Repository：`https://gitee.com/july_game/july-jenkins-library.git`，首次镜像同步成功后再切换。
 - GitHub 主仓库：`https://github.com/XjVoilin/july-jenkins-library.git`，继续用于代码维护，也可作为直接读取源。
 - 当前仓库可匿名读取；如果以后改为私有，需配置 SCM 读取凭据。流水线中的四条 Secret text 不会自动成为加载共享库的 SCM 凭据。
 
@@ -34,8 +34,8 @@ GitHub 为代码维护主仓库，Gitee 为单向镜像。工作流位于 `.gith
 
 首次启用：
 
-1. Gitee 创建空仓库 `xiao_someone/july-jenkins-library`，不初始化 README、许可证或 .gitignore。
-2. 在本 GitHub 仓库 Settings → Secrets and variables → Actions → New repository secret 中添加 `GITEE_TOKEN`，值为 `xiao_someone` 账号可用于推送该镜像的 Gitee 私人令牌。若已有令牌具备目标仓库权限，可以复用其值；其他 GitHub 仓库的 repository Secret 不会自动共享到本仓库。令牌只填入 Secret，不写入源码或文档。
+1. Gitee 创建空仓库 `july_game/july-jenkins-library`，不初始化 README、许可证或 .gitignore。
+2. 在本 GitHub 仓库 Settings → Secrets and variables → Actions → New repository secret 中添加 `GITEE_TOKEN`，值为 `july_game` 账号可用于推送该镜像的 Gitee 私人令牌。若已有令牌具备目标仓库权限，可以复用其值；其他 GitHub 仓库的 repository Secret 不会自动共享到本仓库。令牌只填入 Secret，不写入源码或文档。
 3. 合并工作流后检查首次运行。手动补同步入口：Actions → Mirror Jenkins library to Gitee → Run workflow，选择 `main`。
 4. 确认两边的 `main` 和所需 Tag 指向相同提交后，再将 Jenkins 配置中的 Repository 切到 Gitee。Name 保留 `july-jenkins-library`，默认版本保留现有 `main` 或固定的已验收提交/Tag。仅切换 Repository 地址时不需要重建 Job 或修改 `@Library`。
 5. 构建空闲时进行切换，再运行一个现有 Job，确认日志从 Gitee 加载预期提交。已运行的构建继续使用开始时加载的库版本。
