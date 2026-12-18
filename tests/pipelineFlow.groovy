@@ -53,6 +53,9 @@ assert ReleaseStorage.read(pendingState).releaseUploadedByBuild == 1
 
 def tt = harness.runBuild('ProjectA','TikTok','2')
 assert !tt.failure : tt.failure
+def ttArchived = new File(farm,'ProjectA/ReleaseSources/TikTok/1.6.0/2')
+assert new File(ttArchived,'raw/wasm_symbols/webgl.symbols.json').text=='fixture symbols'
+assert ReleaseStorage.read(new File(ttArchived,'code-split-state.json')).tikTokSymbolSha256 ==~ /[0-9a-f]{64}/
 def b = harness.runBuild('ProjectB','WeChat','1')
 assert !b.failure : b.failure
 assert new File(farm,'ProjectB/ReleaseSources/WeChat/1.6.0/1/code-split-state.json').isFile()
@@ -452,6 +455,10 @@ class FlowHarness {
                     def sub=params.PLATFORM=='TikTok'?'tt-minigame':'minigame'
                     def output=new File(farm,project+'/Framework Exports/'+params.PLATFORM+'/'+cfg.coreVersion+'/'+sub+'/wasmcode')
                     output.mkdirs();new File(output,md5+'.wasm').text='wasm'
+                    if (params.PLATFORM=='TikTok') {
+                        def symbols=new File(output.parentFile.parentFile,'Symbols/webgl.symbols.json')
+                        symbols.parentFile.mkdirs();symbols.text='fixture symbols'
+                    }
                 }
             }
             if(cmd.contains('fixture-unity') && cmd.contains('Example.HotUpdateBuild')) {

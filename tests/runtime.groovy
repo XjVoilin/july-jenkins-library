@@ -48,6 +48,23 @@ new File(aot,'empty-subdir').mkdirs()
 rejects { Store.aotPath(source,aot.path,true) }
 new File(aot,'framework-owned.fixture').text='opaque'
 check(Store.aotPath(source,aot.path,true)==aot.canonicalPath)
+def tikTokSource = new File(Store.reserve(sources,'TikTok','1.6.0','3'))
+def exported = new File(temp,'export/tt-minigame')
+exported.mkdirs()
+def externalSymbol = new File(exported.parentFile,'Symbols/webgl.symbols.json')
+externalSymbol.parentFile.mkdirs()
+externalSymbol.text='external symbol'
+def archivedHash = Store.archiveTikTokSymbols(tikTokSource, exported)
+check(archivedHash ==~ /[0-9a-f]{64}/)
+def rawDir = new File(tikTokSource,'raw/tt-minigame')
+rawDir.mkdirs()
+def archivedSymbol = new File(Store.tikTokSymbolPath(tikTokSource,rawDir.path,archivedHash))
+check(archivedSymbol.text == 'external symbol')
+archivedSymbol.text='tampered'
+rejects { Store.tikTokSymbolPath(tikTokSource,rawDir.path,archivedHash) }
+rejects { Store.tikTokSymbolPath(tikTokSource,rawDir.path,null) }
+new File(rawDir,'webgl.symbols.json').text='legacy'
+check(new File(Store.tikTokSymbolPath(tikTokSource,rawDir.path,null)).text=='legacy')
 def stateFile = new File(source,'code-split-state.json')
 Store.writeAtomic(stateFile,[state:'SNAPSHOTTED',projectName:'ProjectA',platform:'WeChat',
     version:'1.6.0',sourceBuildNumber:1,debug:false,buildEnvironment:'Dev',rawWasmMd5:'same'])

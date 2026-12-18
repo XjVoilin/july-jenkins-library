@@ -5,6 +5,7 @@ import groovy.json.JsonSlurperClassic
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
+import java.security.MessageDigest
 
 /** Windows 单机：Controller 可访问 BuildFarm；不隐式支持远程 Agent。 */
 class ReleaseStorage {
@@ -82,10 +83,44 @@ class ReleaseStorage {
         }
         expected.path
     }
+    /** 抖音 SDK 可将符号表放在小游戏目录内或同级 Symbols 目录。随 Source 保存独立快照。 */
+    @NonCPS static String archiveTikTokSymbols(File sourceRoot, File packageDir) {
+        def symbol = new File(packageDir, 'webgl.symbols.json')
+        if (!symbol.isFile()) symbol = new File(packageDir.parentFile, 'Symbols/webgl.symbols.json')
+        if (!symbol.isFile() || symbol.length() == 0) {
+            throw new IllegalStateException('抖音构建缺少 webgl.symbols.json，无法归档代码分包符号表')
+        }
+        def target = inside(sourceRoot, new File(sourceRoot, 'raw/wasm_symbols/webgl.symbols.json'))
+        Files.createDirectories(target.parentFile.toPath())
+        Files.copy(symbol.toPath(), target.toPath())
+        def hash = sha256(symbol)
+        if (sha256(target) != hash) throw new IllegalStateException('抖音符号表快照校验失败')
+        hash
+    }
+    @NonCPS static String tikTokSymbolPath(File sourceRoot, String rawDir, String expectedHash) {
+        def symbol = expectedHash ? inside(sourceRoot, new File(sourceRoot, 'raw/wasm_symbols/webgl.symbols.json')) :
+            inside(sourceRoot, new File(rawDir, 'webgl.symbols.json'))
+        if (!symbol.isFile() || symbol.length() == 0) {
+            throw new IllegalStateException("Source 缺少抖音符号表: ${symbol}，请从同次 FullBuild 恢复")
+        }
+        if (expectedHash && sha256(symbol) != expectedHash) {
+            throw new IllegalStateException('Source 抖音符号表 SHA256 校验失败')
+        }
+        symbol.path
+    }
+    @NonCPS private static String sha256(File file) {
+        def digest = MessageDigest.getInstance('SHA-256')
+        file.withInputStream { input ->
+            byte[] buffer = new byte[65536]
+            int count
+            while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
+        }
+        digest.digest().encodeHex().toString()
+    }
     @NonCPS static Map update(File file, Map changes) {
         def state = read(file)
         ['schemaVersion','buildTarget','projectName','platform','version','sourceBuildNumber','rawPackagePath',
-         'rawWasmMd5','packageFingerprint','aotBackupPath','aotBackupFingerprint',
+         'rawWasmMd5','packageFingerprint','aotBackupPath','aotBackupFingerprint','tikTokSymbolSha256',
          'buildEnvironment','debug','sourceGitCommit','releaseTag'].each { key ->
             if (changes.containsKey(key) && changes[key] != state[key]) {
                 throw new IllegalArgumentException("禁止修改 Source 基线字段: $key")

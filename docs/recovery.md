@@ -6,6 +6,12 @@
 
 CodeSplit 的抖音采集、上传会先检查已有操作记录，再登录并完成本地准备，最后在发出平台命令前写 STARTED。登录或本地准备失败时状态文件不变，可选择原 Source、原操作直接重试；失败详情保留在 Jenkins 日志。登录到平台命令执行期间持续持有抖音会话锁。已完成的 DONE 直接复用，不重复登录或覆盖采集文件；CodeSplit 上传 STARTED 按下文续跑，采集和其他操作仍需核对恢复。
 
+## 抖音 Source 缺失符号表
+
+抖音 CLI 1.0.6 的 init 需要 `webgl.symbols.json`，即使关闭 Debug 也可能生成于小游戏目录同级的 `Symbols`。FullBuild 将同次导出的符号表另外保存到 `raw/wasm_symbols/webgl.symbols.json`，在 Source 中记录 SHA256。CodeSplit 在登录及写入 STARTED 前校验该文件，再通过 `-s` 显式传给 init。旧 Source 包内已有符号表时仍可使用。缺失的旧 Source 只能在确认符号表来自同次 FullBuild 后补档，禁止从其他构建猜测或复用。
+
+CLI 对本地参数错误可能返回 0。init 必须有明确的成功或已开启回执才允许写 DONE；否则保留待核对的 STARTED。历史错误的 COLLECTING/DONE 需要核对平台当前 WASM 状态及构建日志，确认 init 未生效，并备份错误检查点再进行有记录的恢复。
+
 ## 正式分包或上传失败：直接重试原操作
 
 网络或本地故障排除后，刷新 CodeSplit 参数页，选择原平台、原 Source 和“生成正式分包并上传”再次构建。无需新增 Job、操作选项、修改 JSON 或删除检查点。

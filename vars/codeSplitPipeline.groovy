@@ -198,7 +198,7 @@ def call(Map config) {
                         env.SOURCE_BUILD_NUMBER = sourceBuildNumber
                         env.SOURCE_ROOT = sourceRoot
                         splitContext = [farmRoot:buildFarmRoot,sources:releaseSourceRoot,secretsRoot:projectSecretsRoot.path,
-                            raw:rawDir,collection:"${sourceRoot}\\collection\\${subDir}",
+                            raw:rawDir,symbolSha256:state.tikTokSymbolSha256,collection:"${sourceRoot}\\collection\\${subDir}",
                             release:"${sourceRoot}\\release\\${subDir}",version:version,sourceBuild:sourceBuildNumber,
                             appId:localWechatAppId,uploadKey:localWechatUploadKeyPath,splitKey:localWechatWasmSplitKeyPath,
                             robot:uploadRobot,previewRobot:previewRobot,ttAppId:ttAppId,

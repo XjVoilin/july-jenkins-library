@@ -33,14 +33,19 @@ def finalizePackage(Map c) {
 }
 
 def prepare(Map c, Closure start = {}) {
+    def symbol = ReleaseStorage.tikTokSymbolPath(new File(c.raw).parentFile.parentFile, c.raw, c.symbolSha256 as String)
     withSession(c) {
         // 登录与平台操作之间持续持锁；本地准备完成后才记录 STARTED。
         releaseFiles.mirrorManagedDirectory(c.raw, c.collection, 'collection', c.sources)
         def refVersion = releaseSplitMetrics.readReference("${c.refRoot}\\last_split_version")
         echo "[CodeSplit] 抖音增量分包参考版本: ${refVersion ?: '未使用'}"
         def initCmd = "tt-wasmsplit-ci init -p \"${c.collection}\" -i ${c.ttAppId} -m \"v${c.version}#${c.sourceBuild}\""
+        initCmd += ' -s "' + symbol + '"'
         if (refVersion) { initCmd += " -r ${refVersion}" }
         start()
-        releaseFiles.runCheckedBat('抖音 prepare 包生成', initCmd)
+        def output = releaseFiles.runCheckedBat('抖音 prepare 包生成', initCmd)
+        if (!output.contains('开启分包成功') && !output.contains('当前小游戏包已开启分包，无需重复开启')) {
+            error '[CodeSplit] 抖音 init 未确认开启分包，拒绝标记采集已启动'
+        }
     }
 }

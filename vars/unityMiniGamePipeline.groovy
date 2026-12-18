@@ -491,6 +491,9 @@ def call(Map config) {
                             error '[ReleaseSource] 框架输出 AOT 快照在登记前发生变化'
                         }
 
+                        def symbolHash = platform == 'TikTok' ?
+                            ReleaseStorage.archiveTikTokSymbols(new File(sourceRoot), new File(packageDir)) : null
+                        if (symbolHash) echo "[ReleaseSource] 抖音符号表 SHA256=${symbolHash}"
                         def gitCommit = bat(script: '@git rev-parse HEAD', returnStdout: true).trim()
                         ReleaseStorage.writeAtomic(new File(stateFile), [
                             schemaVersion: 6,
@@ -506,6 +509,7 @@ def call(Map config) {
                             rawPackagePath: rawDir,
                             rawWasmMd5: currentMd5,
                             packageFingerprint: packageFingerprint,
+                            tikTokSymbolSha256: symbolHash,
                             aotBackupPath: aotSnapshotDir,
                             aotBackupFingerprint: aotFingerprint,
                             buildEnvironment: "${p('ENV')}",

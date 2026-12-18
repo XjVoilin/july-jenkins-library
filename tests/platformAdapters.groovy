@@ -30,6 +30,7 @@ def binding=new Binding([env:[BUILD_URL:'test/adapter'],echo:{m->},
         if(failLogin && text.contains('tmg login-e')) return -1073740791
         if(failUpload && text.contains('tmg upload')) throw new IOException('mock CLI failure')
         if(failFinalize && text.contains(' dosplit ')) throw new IOException('mock download failure')
+        if (text.contains('tt-wasmsplit-ci init')) return '开启分包成功'
         arg instanceof Map && arg.returnStatus ? 0 : 'Upload success\ncurrent split version: 7'
     }])
 def shell=new GroovyShell(this.class.classLoader,binding)
@@ -62,6 +63,7 @@ assert commands.last().contains('miniprogram-ci preview') && commands.last().con
 binding.releaseWeChat.finalizePackage(wx)
 assert commands.last().contains('--release')
 def tt=context('TikTok')
+new File(tt.raw,'webgl.symbols.json').text='legacy symbols'
 assert binding.releaseTikTok.finalizePackage(tt)=='7'
 assert commands.last().contains('-i tt-fixture')
 binding.releaseTikTok.upload(tt)
@@ -69,7 +71,7 @@ assert commands.last().contains('tmg upload')
 binding.releaseTikTok.preview(tt)
 assert commands.last().contains('--disable-cache')
 binding.releaseTikTok.prepare(tt)
-assert commands.last().contains('tt-wasmsplit-ci init')
+assert commands.last().contains('tt-wasmsplit-ci init') && commands.last().contains('-s "'+new File(tt.raw,'webgl.symbols.json').canonicalPath+'"')
 assert !commands.last().contains('wx-fixture')
 assert !new File(temp,'ToolSessions/TikTok/.jenkins-project.lock').exists()
 // Retry uses the unchanged official command and mirrors a clean baseline every time.
@@ -138,4 +140,6 @@ binding.setVariable('bat',{args->'Error: mock failure'})
 try {binding.releaseFiles.runCheckedBat('fixture','unused');assert false}catch(IllegalStateException expected){}
 binding.setVariable('bat',{args->'unexpected output'})
 try {binding.releaseFiles.runCheckedBat('fixture','unused',['Upload success']);assert false}catch(IllegalStateException expected){}
+binding.setVariable('bat',{args->args instanceof Map && args.returnStatus ? 0 : '符号表文件不存在: fixture'})
+try {binding.releaseTikTok.prepare(tt);assert false}catch(IllegalStateException expected){assert expected.message.contains('未确认开启分包')}
 println 'PASS adapters: actual platform command generation, app separation, robots, CLI markers, login-lock cleanup'
